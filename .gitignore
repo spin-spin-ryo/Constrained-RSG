@@ -161,10 +161,9 @@ cython_debug/
 
 data/
 results/
-configs/
-sh_files/
-nogithub/
-outputs/
-test.py
-scheduler_cancel.py
-scheduler_run.py
+
+
+
+# local virtual environment
+*.local
+logs/

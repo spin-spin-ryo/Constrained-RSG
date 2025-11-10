@@ -153,7 +153,7 @@ class DynamicBarrierGD(constrained_optimization_solver):
               "beta":0.8,
               "eps":sub_problem_eps,
               "backward":True,
-              "alpha":1}
+              "alpha":0.3}
     solver.run(x0=x0,
                f=func,
                prox=prox,

@@ -1,6 +1,6 @@
 from jax import jacrev,jacfwd,jit
 import jax.numpy as jnp
-from jax.lax import transpose
+from jax.lax import transpose, cond
 from jax import random,jvp,grad
 from environments import key
 import numpy as np
@@ -67,10 +67,16 @@ def nonnegative_projection(x,t):
 
 @jit
 def BallProjection(x,radius = 1):
-    if x@x <= radius*radius:
+    norm_squared = x @ x
+    radius_squared = radius * radius
+    
+    def inside_ball(x):
         return x
-    else:
-        return (radius)*x/jnp.linalg.norm(x)
+    
+    def outside_ball(x):
+        return radius * x / jnp.linalg.norm(x)
+    
+    return cond(norm_squared <= radius_squared, inside_ball, outside_ball, x)
 
 @jit
 def BoxProjection(x,radius = 1):
