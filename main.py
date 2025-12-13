@@ -5,6 +5,7 @@ import os
 import sys
 from utils.logger import logger
 import numpy as np
+from slack import slack_notification
 PROXIMAL_METHODS = [PROXIMAL_GRADIENT_DESCENT,ACCELERATED_PROXIMAL_GRADIENT_DESCENT]
 QUASI_NEWTONS = [BFGS_QUASI_NEWTON,RANDOM_BFGS,SUBSPACE_QUASI_NEWTON]
 
@@ -108,3 +109,4 @@ if __name__ == "__main__":
   config_path = args[1]
   config = load_config(config_path)
   run_numerical_experiment(config)
+  slack_notification(f"Finished experiment: {config_path}")

@@ -167,3 +167,4 @@ results/
 # local virtual environment
 *.local
 logs/
+slack.py
