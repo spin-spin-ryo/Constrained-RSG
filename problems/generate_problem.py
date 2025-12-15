@@ -135,24 +135,34 @@ def generate_quadratic(properties):
                 jnp.save(os.path.join(Quadratic_data_path,filename_b),b)
         else:   
             Quadratic_data_path = os.path.join(DATAPATH,"quadratic","nonconvex")
-            filename_Q = f"Q_{dim}.npy"
+            filename_U = f"U_{dim}.npy"
+            filename_V = f"V_{dim}.npy"
             filename_b = f"b_{dim}.npy"
-            if os.path.exists(os.path.join(Quadratic_data_path,filename_Q)):
-                Q = jnp.load(os.path.join(Quadratic_data_path,filename_Q))
-                b = jnp.load(os.path.join(Quadratic_data_path,filename_b))
+            
+            if os.path.exists(os.path.join(Quadratic_data_path, filename_U)):
+                U = jnp.load(os.path.join(Quadratic_data_path, filename_U))
+                V = jnp.load(os.path.join(Quadratic_data_path, filename_V))
+                b = jnp.load(os.path.join(Quadratic_data_path, filename_b))
+
                 c = 0
+                params = [U, V, b, c]   
             else:
-                Q = generate_symmetric(dim=dim)
+                # Q = U@U.T - V@V.Tの形で生成
+                U = jax_randn(dim, min(dim//10,50)) / jnp.sqrt(dim)
+                V = jax_randn(dim, min(dim//10,50)) / jnp.sqrt(dim)
                 b = jax_randn(dim)
                 c = 0
-                os.makedirs(Quadratic_data_path,exist_ok=True)
-                jnp.save(os.path.join(Quadratic_data_path,filename_Q),Q)
-                jnp.save(os.path.join(Quadratic_data_path,filename_b),b)   
+                os.makedirs(Quadratic_data_path, exist_ok=True)
+                jnp.save(os.path.join(Quadratic_data_path, filename_U), U)
+                jnp.save(os.path.join(Quadratic_data_path, filename_V), V)
+                jnp.save(os.path.join(Quadratic_data_path, filename_b), b)
+            
+                params = [U, V, b, c]    
     elif data_name == "simple":
         Q = jnp.eye(dim)/2
         b = jnp.zeros(dim)
         c = 0                 
-    params = [Q,b,c]
+        params = [Q,b,c]
     f = QuadraticFunction(params=params)
     return f
 
@@ -345,23 +355,27 @@ def generate_quadratic_constraints(properties):
     dim = properties["dim"]
     constraints_num = properties["constraints_num"]
     if data_name == "random":
-        rank = dim//2
+        # ランクを小さくしてデータ量削減
+        rank = min(50, dim // 10)  # dimの1/10か50の小さい方
         data_path = os.path.join(DATAPATH,"quadratic_constraints")
-        filename_Q = f"Q_{dim}_{rank}_{constraints_num}.npy"
+        # 低ランク因子Pを保存(Q全体ではなく)
+        filename_P = f"P_{dim}_{rank}_{constraints_num}.npy"
         filename_b = f"b_{dim}_{rank}_{constraints_num}.npy"
-        if os.path.exists(os.path.join(data_path,filename_Q)):
-            Q = jnp.load(os.path.join(data_path,filename_Q))
+        if os.path.exists(os.path.join(data_path,filename_P)):
+            P = jnp.load(os.path.join(data_path,filename_P))
             b = jnp.load(os.path.join(data_path,filename_b))
-            c = -jnp.ones(constraints_num)
         else:
-            P = jax_randn(constraints_num,dim,dim)
-            Q = P@transpose(P,(0,2,1))/dim
-            b = jax_randn(constraints_num,dim)
-            c = -jnp.ones(constraints_num)
+            # 最初の制約以外のP (constraints_num-1個)
+            P = jax_randn(constraints_num-1,rank,dim)
+            b = jax_randn(constraints_num-1,dim)
             os.makedirs(data_path,exist_ok=True)
-            jnp.save(os.path.join(data_path,filename_Q),Q)
+            jnp.save(os.path.join(data_path,filename_P),P)
             jnp.save(os.path.join(data_path,filename_b),b)
-    params = [Q,b,c]
+      
+        
+        c = -jnp.ones(constraints_num)
+    
+    params = [P,b,c]
     con = Quadratic(params)
     return con
 

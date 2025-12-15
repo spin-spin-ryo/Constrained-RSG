@@ -29,13 +29,27 @@ class Objective:
     return
   
 class QuadraticFunction(Objective):
-  # params: [Q,b,c]
+  # params: [U, V, b, c] where Q = U@U.T - V@V.T (non-convex)
+  # U: (dim, rank_pos) for positive part
+  # V: (dim, rank_neg) for negative part
+  # Memory: O(dim * (rank_pos + rank_neg))
+  
+  def __init__(self, params):
+    super().__init__(params)
+    self.rank_pos = params[0].shape[1]
+    self.rank_neg = params[1].shape[1]
+  
   @partial(jit, static_argnums=0)
-  def __call__(self,x):
-    Q = self.params[0]
-    b = self.params[1]
-    c = self.params[2]
-    return 1/2*Q@x@x+b@x + c
+  def __call__(self, x):
+    U = self.params[0]  # shape: (dim, rank_pos)
+    V = self.params[1]  # shape: (dim, rank_neg)
+    b = self.params[2]  # shape: (dim,)
+    c = self.params[3]  # scalar
+    
+    # Q@x@x = (U@U.T - V@V.T)@x@x
+    Ux = U.T @ x  # shape: (rank_pos,)
+    Vx = V.T @ x  # shape: (rank_neg,)
+    return 0.5 * (Ux @ Ux - Vx @ Vx) + b @ x + c
   
   def get_dimension(self):
     return self.params[0].shape[0]
