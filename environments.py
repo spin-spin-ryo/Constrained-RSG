@@ -19,6 +19,7 @@ SOFTMAX = "Softmax"
 LOGISTIC = "Logistic"
 SPARSEGAUSSIANPROCESS = "SparseGaussianProcess"
 REGULARIZED = "Regularized"
+ROSENBROCK = "Rosenbrock"
 
 # 制約一覧
 POLYTOPE = "Polytope"
@@ -79,7 +80,8 @@ objective_properties_key ={
     SOFTMAX:["data_name"],
     LOGISTIC:["data_name"],
     SPARSEGAUSSIANPROCESS:["data_name","reduced_data_size","kernel_mode"],
-    REGULARIZED: ["coeff","ord","Fused"]
+    REGULARIZED: ["coeff","ord","Fused"],
+    ROSENBROCK:["dim"]
 }
 
 constraints_properties_key = {

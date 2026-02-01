@@ -1,7 +1,7 @@
 import numpy as np
 import jax.numpy as jnp
 from jax import jacrev,jit
-from utils.calculate import hessian
+from utils.calculate import hessian, LogSumExpMatrix
 from functools import partial
 import jaxlib
 # Implemented by Jax
@@ -75,23 +75,66 @@ class NonNegative(constraints):
     
     def get_number_of_constraints(self):
         return self.params[0]
-
 class Quadratic(constraints):
-    # 1/2*x Q_i x + b_ix + c_i 
-    # Q: symmetric
-    def grad(self,x):
-        return self.params[0]@x + self.params[1]
+    # params: [P, b, c]
+    # P: [constraints_num-1, rank, dim] - 2番目以降の制約の低ランク因子
+    # 1番目の制約: 1/2*x^T x + c_0 (ball制約)
+    # i番目の制約(i>=2): 1/2*x^T P[i-1]^T P[i-1] x + b[i-1]^T x + c[i]
+
+    def grad(self, x):
+        # 1番目の制約の勾配: x
+        grad_0 = x.reshape(1, -1)
+        
+        # 2番目以降の制約の勾配: P[i-1]^T P[i-1] x + b[i-1]
+        P = self.params[0]  # [constraints_num-1, rank, dim]
+        b = self.params[1]  # [constraints_num-1, dim]
+        
+        # P @ x: [constraints_num-1, rank]
+        Px = jnp.einsum('ijk,k->ij', P, x)
+        # P^T @ (P @ x): [constraints_num-1, dim]
+        grad_rest = jnp.einsum('ijk,ij->ik', P, Px) + b
+        
+        return jnp.concatenate([grad_0, grad_rest], axis=0)
 
     @partial(jit, static_argnums=0)
-    def __call__(self,x):
-        return 1/2*self.params[0]@x@x + self.params[1]@x + self.params[2]
+    def __call__(self, x):
+        # 1番目の制約: 1/2*x^T x + c_0
+        val_0 = 0.5 * jnp.dot(x, x) + self.params[2][0]
+        
+        # 2番目以降の制約: 1/2*x^T P[i-1]^T P[i-1] x + b[i-1]^T x + c[i]
+        P = self.params[0]  # [constraints_num-1, rank, dim]
+        b = self.params[1]  # [constraints_num-1, dim]
+        c = self.params[2][1:]  # [constraints_num-1]
+        
+        # P @ x: [constraints_num-1, rank]
+        Px = jnp.einsum('ijk,k->ij', P, x)
+        # ||P @ x||^2: [constraints_num-1]
+        quadratic_terms = 0.5 * jnp.sum(Px**2, axis=1)
+        # b^T x: [constraints_num-1]
+        linear_terms = jnp.einsum('ij,j->i', b, x)
+        
+        val_rest = quadratic_terms + linear_terms + c
+        
+        return jnp.concatenate([jnp.array([val_0]), val_rest])
     
     def second_order_oracle(self, x, l):
-        output = jnp.tensordot(l, self.params[0], axes=([0], [0]))
-        return output
+        # 1番目の制約のヘッセ行列: l[0] * I
+        hess_0 = l[0] * jnp.eye(x.shape[0])
+        
+        # 2番目以降の制約のヘッセ行列: sum_i l[i] * P[i-1]^T P[i-1]
+        P = self.params[0]  # [constraints_num-1, rank, dim]
+        l_rest = l[1:]  # [constraints_num-1]
+        
+        # l[i] * P[i-1]^T P[i-1]: weighted sum
+        # P^T @ P: [constraints_num-1, dim, dim]
+        PtP = jnp.einsum('ijk,ijl->ikl', P, P)
+        hess_rest = jnp.einsum('i,ikl->kl', l_rest, PtP)
+        
+        return hess_0 + hess_rest
     
     def get_number_of_constraints(self):
-        return self.params[0].shape[0]
+        # P.shape[0] + 1 (最初のball制約を含む)
+        return self.params[0].shape[0] + 1
       
 class Fused_Lasso(constraints):
     @partial(jit,static_argnums = 0)
@@ -112,7 +155,8 @@ class Fused_Lasso(constraints):
 class Ball(constraints):
     @partial(jit,static_argnums = 0)
     def __call__(self, x):
-        return ( jnp.linalg.norm(x,ord = self.params[1])**self.params[1]-self.params[0]).reshape(1)
+        return (x@x -  self.params[0]).reshape(1)
+        # return ( jnp.linalg.norm(x,ord = self.params[1])**self.params[1]-self.params[0]).reshape(1)
     
     def get_number_of_constraints(self):
         return 1
@@ -128,6 +172,18 @@ class Huber(constraints):
     def get_number_of_constraints(self):
         return 1
 
+class LogSumExp(constraints):
+    # params: [column, row, rank,beta,tau]
+    @partial(jit, static_argnums=0)
+    def __call__(self, x):
+        W = x[:self.params[2]*self.params[0]].reshape(self.params[0],self.params[2])
+        V = x[self.params[2]*self.params[0]:].reshape(self.params[2],self.params[1])
+        WV = W@V
+        return LogSumExpMatrix(WV,beta = self.params[3]).reshape(1) - self.params[4]
+    
+    def get_number_of_constraints(self):
+        return 1
+    
 # class LogSumExp(constraints):
 #     def __init__(self, params, con,eps=0):
 #         super().__init__(params, eps)
