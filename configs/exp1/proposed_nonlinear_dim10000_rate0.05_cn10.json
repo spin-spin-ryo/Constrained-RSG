@@ -24,6 +24,6 @@
     "r": 0.5,
     "backward": true
   },
-  "iteration": 10000,
+  "iteration": 50000,
   "log_interval": 10
 }

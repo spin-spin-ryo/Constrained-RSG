@@ -8,22 +8,16 @@
   "constraints": {
     "constraints_name": "Quadratic",
     "data_name": "random",
-    "constraints_num": 10,
+    "constraints_num": 100,
     "dim": 10000
   },
   "algorithms": {
-    "solver_name": "proposed_nonlinear",
-    "eps0": 0.1,
-    "delta1": 2.2360679774997898e-08,
-    "eps2": 0.0001,
-    "dim": 10000,
-    "reduced_dim": 10,
-    "alpha": 33333333.333333332,
+    "solver_name": "PGD",
+    "eps": 0.0001,
     "beta": 0.8,
-    "mode": "random",
-    "r": 0.5,
+    "alpha": 10,
     "backward": true
   },
   "iteration": 10000,
-  "log_interval": 10
+  "log_interval": 1
 }

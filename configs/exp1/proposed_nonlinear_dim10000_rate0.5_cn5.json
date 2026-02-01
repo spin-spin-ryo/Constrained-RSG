@@ -3,27 +3,27 @@
     "objective_name": "Quadratic",
     "data_name": "random",
     "convex": false,
-    "dim": 1000
+    "dim": 10000
   },
   "constraints": {
     "constraints_name": "Quadratic",
     "data_name": "random",
-    "constraints_num": 10,
-    "dim": 1000
+    "constraints_num": 5,
+    "dim": 10000
   },
   "algorithms": {
     "solver_name": "proposed_nonlinear",
     "eps0": 0.1,
-    "delta1": 7.071067811865476e-08,
+    "delta1": 5.000000000000001e-07,
     "eps2": 0.0001,
-    "dim": 1000,
-    "reduced_dim": 1,
-    "alpha": 333333.3333333333,
+    "dim": 10000,
+    "reduced_dim": 5000,
+    "alpha": 33333333.333333332,
     "beta": 0.8,
     "mode": "random",
     "r": 0.5,
     "backward": true
   },
-  "iteration": 10000,
+  "iteration": 50000,
   "log_interval": 10
 }

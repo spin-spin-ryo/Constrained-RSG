@@ -408,10 +408,24 @@ class regularzed_wrapper(Objective):
   
   def get_dimension(self):
     return self.f.get_dimension()
+
+class Rosenbrock(Objective):
+  # Rosenbrock function: sum_{i=1}^{n-1} [100*(x_{i+1} - x_i^2)^2 + (1 - x_i)^2]
+  # params: [dim] - dimension of the problem
+  # うまくいかないので 罰 styblinskyに変更
+
+  def get_dimension(self):
+    return self.params[0]
+  
+  @partial(jit, static_argnums=0)
+  def __call__(self, x):
+    # Rastriginに変更
+    y = x -2
+    return 10*x.shape[0] + jnp.sum(y**2) -10*jnp.sum(jnp.cos(2 * 3.141592653589793238 * y))
   
 # class Styblinsky(Objective):
 #   def __call__(self,x):
-#     return 1/2*jnp.sum(x[:self.params[0]]**4 - 16*x[:self.params[0]]**2 + 5*x[:self.params[0]])
+#     return 1/2*jnp.sum(x**4 - 16*x[:self.params[0]]**2 + 5*x[:self.params[0]])
 
 # class Ackley(Objective):
 #   def __call__(self, x):
@@ -424,4 +438,4 @@ class regularzed_wrapper(Objective):
 # class Schwefel(Objective):
 #   def __call__(self,x):
 #     return - torch.sum(x*torch.sin(torch.sqrt(torch.abs(x))))
-    
+

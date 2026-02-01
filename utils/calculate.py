@@ -78,6 +78,77 @@ def BallProjection(x,radius = 1):
     
     return cond(norm_squared <= radius_squared, inside_ball, outside_ball, x)
 
+def getQuadraticProjection(constraints):
+    """
+    Quadratic 制約クラスに対する正確な射影（QCQP）
+    
+    Parameters
+    ----------
+    x : np.ndarray, shape (dim,)
+        射影したい点
+    constraints : Quadratic
+        あなたの Quadratic 制約クラス
+    solver : str
+        "MOSEK", "ECOS", "SCS" など
+
+    Returns
+    -------
+    y_proj : np.ndarray
+        射影結果
+    """
+    import cvxpy as cp
+    def projection(x,t):
+      x = np.asarray(x)
+      dim = x.shape[0]
+
+      # ---- CVXPY 変数 ----
+      y = cp.Variable(dim)
+
+      cons = []
+
+      # ==========
+      # 1番目の制約（ball）
+      # 1/2 * ||y||^2 + c0 <= 0
+      # ==========
+      c0 = constraints.params[2][0]
+      cons.append(0.5 * cp.sum_squares(y) + c0 <= 0)
+
+      # ==========
+      # 2番目以降の制約
+      # 1/2 * ||P_i y||^2 + b_i^T y + c_i <= 0
+      # ==========
+      P = constraints.params[0]   # [m-1, rank, dim]
+      b = constraints.params[1]   # [m-1, dim]
+      c = constraints.params[2][1:]  # [m-1]
+
+      num_rest = P.shape[0]
+
+      for i in range(num_rest):
+          Pi = P[i]
+          bi = b[i]
+          ci = c[i]
+
+          cons.append(
+              0.5 * cp.sum_squares(Pi @ y) + bi @ y + ci <= 0
+          )
+
+      # ==========
+      # 目的関数：射影
+      # ==========
+      objective = cp.Minimize(0.5 * cp.sum_squares(y - x))
+
+      prob = cp.Problem(objective, cons)
+
+      # ==========
+      # 求解
+      # ==========
+      prob.solve()
+      if prob.status not in ["optimal", "optimal_inaccurate"]:
+          raise RuntimeError(f"CVXPY failed: {prob.status}")
+
+      return jnp.array(y.value)
+    return projection
+
 @jit
 def BoxProjection(x,radius = 1):
     y = np.array(x.copy())
@@ -152,3 +223,14 @@ def constant(iter):
 
 def inverse(iter):
   return 1/iter
+
+@jit
+def LogSumExpMatrix(X, beta):
+  from jax.scipy.special import logsumexp
+  # Compute singular values
+  _, s, _ = jnp.linalg.svd(X, full_matrices=False)
+  
+  # Log-sum-exp smooth maximum
+  spectral_approx = logsumexp(beta * s) / beta
+  
+  return spectral_approx 

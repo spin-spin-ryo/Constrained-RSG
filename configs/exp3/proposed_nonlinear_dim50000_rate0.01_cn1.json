@@ -1,23 +1,20 @@
 {
   "objective": {
-    "objective_name": "Quadratic",
-    "data_name": "random",
-    "convex": false,
+    "objective_name": "Rosenbrock",
     "dim": 50000
   },
   "constraints": {
-    "constraints_name": "Quadratic",
-    "data_name": "random",
-    "constraints_num": 1,
-    "dim": 50000
+    "constraints_name": "Ball",
+    "ord": 2,
+    "threshold": 10
   },
   "algorithms": {
     "solver_name": "proposed_nonlinear",
     "eps0": 0.1,
-    "delta1": 1e-08,
+    "delta1": 3.16227766016838e-08,
     "eps2": 0.0001,
     "dim": 50000,
-    "reduced_dim": 50,
+    "reduced_dim": 500,
     "alpha": 833333333.3333334,
     "beta": 0.8,
     "mode": "random",

@@ -1,7 +1,7 @@
 import numpy as np
 import jax.numpy as jnp
 from jax import jacrev,jit
-from utils.calculate import hessian
+from utils.calculate import hessian, LogSumExpMatrix
 from functools import partial
 import jaxlib
 # Implemented by Jax
@@ -155,7 +155,8 @@ class Fused_Lasso(constraints):
 class Ball(constraints):
     @partial(jit,static_argnums = 0)
     def __call__(self, x):
-        return ( jnp.linalg.norm(x,ord = self.params[1])**self.params[1]-self.params[0]).reshape(1)
+        return (x@x -  self.params[0]).reshape(1)
+        # return ( jnp.linalg.norm(x,ord = self.params[1])**self.params[1]-self.params[0]).reshape(1)
     
     def get_number_of_constraints(self):
         return 1
@@ -171,6 +172,18 @@ class Huber(constraints):
     def get_number_of_constraints(self):
         return 1
 
+class LogSumExp(constraints):
+    # params: [column, row, rank,beta,tau]
+    @partial(jit, static_argnums=0)
+    def __call__(self, x):
+        W = x[:self.params[2]*self.params[0]].reshape(self.params[0],self.params[2])
+        V = x[self.params[2]*self.params[0]:].reshape(self.params[2],self.params[1])
+        WV = W@V
+        return LogSumExpMatrix(WV,beta = self.params[3]).reshape(1) - self.params[4]
+    
+    def get_number_of_constraints(self):
+        return 1
+    
 # class LogSumExp(constraints):
 #     def __init__(self, params, con,eps=0):
 #         super().__init__(params, eps)

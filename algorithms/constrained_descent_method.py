@@ -130,7 +130,12 @@ class DynamicBarrierGD(constrained_optimization_solver):
   def get_lambda(self,grad,constraints_grads,constraints_values,alpha,beta,type,sub_problem_eps = 1e-6,inner_iteration = 100000):
     if constraints_grads.shape[0] == 1:
       # 制約が一つの場合
-      l = (self.barrier_func(constraints_grads,constraints_values,alpha,beta,type) - grad@constraints_grads[0])/(jnp.linalg.norm(constraints_grads[0])**2)
+      grad_norm = jnp.linalg.norm(constraints_grads[0])**2
+
+      if grad_norm < 1e-12:
+        l = jnp.zeros(1,dtype = self.dtype)
+      else:
+        l = (self.barrier_func(constraints_grads,constraints_values,alpha,beta,type) - grad@constraints_grads[0])/grad_norm
       if l >= 0:
         self.lk = l
       else:
@@ -175,10 +180,19 @@ class DynamicBarrierGD(constrained_optimization_solver):
     constraints_values = self.evaluate_constraints_values(self.xk)
     self.get_lambda(grad,constraints_grads,constraints_values,alpha,beta,barrier_func_type,sub_problem_eps,inner_iteration)
     d = self.__direction__(grad,constraints_grads)
+    lr = self.__step_size__(grad,d,lr,alpha,beta)
     self.__update__(lr*d)
   
   def __direction__(self, grad,constraints_grads):
     return - grad - transpose(constraints_grads,(1,0))@self.lk
+  
+  def __step_size__(self, grad,direction,lr,alpha,beta):
+    while not self.con.is_feasible(self.xk + lr*direction):
+      lr *= 0.8
+      if lr < 1e-12:
+        return 0
+    return lr
+  
 
 class PrimalDualInteriorPointMethod(constrained_optimization_solver):
   def __init__(self,dtype=jnp.float64) -> None:

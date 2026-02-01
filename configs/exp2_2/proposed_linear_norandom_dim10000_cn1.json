@@ -1,0 +1,27 @@
+{
+  "objective": {
+    "objective_name": "Quadratic",
+    "data_name": "random",
+    "convex": false,
+    "dim": 10000
+  },
+  "constraints": {
+    "constraints_name": "Quadratic",
+    "data_name": "random",
+    "constraints_num": 100,
+    "dim": 10000
+  },
+  "algorithms": {
+    "solver_name": "proposed_nonlinear_norandom",
+    "eps0": 0.1,
+    "delta1": 0.0001,
+    "eps2": 0.0001,
+    "dim": 10000,
+    "alpha": 10000,
+    "beta": 0.8,
+    "r": 0.5,
+    "backward": true
+  },
+  "iteration": 10000,
+  "log_interval": 1
+}
