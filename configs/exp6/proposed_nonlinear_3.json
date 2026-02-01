@@ -1,0 +1,42 @@
+{
+  "objective": {
+    "objective_name": "CNN",
+    "data_name": "mnist",
+    "layers_size": [
+      [
+        1,
+        16,
+        5,
+        1
+      ],
+      [
+        16,
+        32,
+        5,
+        1
+      ]
+    ],
+    "activation": "relu",
+    "criterion": "CrossEntropy"
+  },
+  "constraints": {
+    "constraints_name": "Ball",
+    "ord": 2,
+    "threshold": 50
+  },
+  "algorithms": {
+    "solver_name": "proposed_nonlinear",
+    "eps0": 0.1,
+    "delta1":  1e-08,
+    "eps2": 1e-06,
+    "dim": 33738,
+    "reduced_dim": 10,
+    "alpha": 1000000.0,
+    "beta": 0.8,
+    "mode": "random",
+    "r": 0.5,
+    "backward": "DD"
+  },
+  "iteration":500000,
+  "log_interval": 10
+}

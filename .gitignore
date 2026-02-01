@@ -168,3 +168,5 @@ results/
 *.local
 logs/
 slack.py
+
+*.pdf

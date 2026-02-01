@@ -1,0 +1,42 @@
+{
+  "objective": {
+    "objective_name": "MLPNET",
+    "data_name": "mnist",
+    "layers_size": [
+      [
+        784,
+        512,
+        1
+      ],
+      [
+        512,
+        512,
+        1
+      ],
+      [
+        512,
+        10,
+        1
+      ]
+    ],
+    "activation": "relu",
+    "criterion": "CrossEntropy"
+  },
+  "constraints": {
+    "constraints_name": "Ball",
+    "ord": 1,
+    "threshold": 12000
+  },
+  "algorithms": {
+    "solver_name": "Dynamic",
+    "lr": 0.1,
+    "alpha": 1,
+    "beta": 0.8,
+    "barrier_func_type": "values",
+    "sub_problem_eps": 1e-4,
+    "inner_iteration": 10000,
+    "backward": true
+  },
+  "iteration": 10000,
+  "log_interval": 1
+}

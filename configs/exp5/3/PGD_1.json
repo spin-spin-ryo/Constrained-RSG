@@ -1,0 +1,40 @@
+{
+  "objective": {
+    "objective_name": "MLPNET",
+    "data_name": "mnist",
+    "layers_size": [
+      [
+        784,
+        512,
+        1
+      ],
+      [
+        512,
+        512,
+        1
+      ],
+      [
+        512,
+        10,
+        1
+      ]
+    ],
+    "activation": "relu",
+    "criterion": "CrossEntropy"
+  },
+  "constraints": {
+    "constraints_name": "FusedLasso",
+    "threshold1": 12000,
+    "threshold2": 146000
+  },
+ "algorithms": {
+    "solver_name": "PGD",
+    "eps": 0.0001,
+    "beta": 0.8,
+    "backward": true,
+    "alpha": 1
+    
+  },
+  "iteration": 10000,
+  "log_interval": 1
+}

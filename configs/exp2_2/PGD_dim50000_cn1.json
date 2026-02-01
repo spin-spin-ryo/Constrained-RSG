@@ -1,0 +1,23 @@
+{
+  "objective": {
+    "objective_name": "Quadratic",
+    "data_name": "random",
+    "convex": false,
+    "dim": 50000
+  },
+  "constraints": {
+    "constraints_name": "Quadratic",
+    "data_name": "random",
+    "constraints_num": 100,
+    "dim": 50000
+  },
+  "algorithms": {
+    "solver_name": "PGD",
+    "eps": 0.0001,
+    "beta": 0.8,
+    "alpha": 10,
+    "backward": true
+  },
+  "iteration": 10000,
+  "log_interval": 1
+}
